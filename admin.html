@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>صفحة الإدارة والتحكم | استوديو كروت الواي فاي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    :root {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-2: #162032;
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.14);
+      --border: rgba(148, 163, 184, 0.18);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --info: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      padding-bottom: 48px;
+      line-height: 1.6;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 2px solid var(--accent);
+      background: #0b1120;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 15px;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .mqtt-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .mqtt-badge.connected {
+      background: rgba(34, 197, 94, 0.15);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 16px auto;
+      padding: 0 14px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .nav-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+
+    .nav-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill-btn {
+      flex: 0 0 auto;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+
+    .pill-btn:hover, .pill-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #fde68a;
+    }
+
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .section-title i {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 15px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .input, .textarea, .select {
+      width: 100%;
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--accent);
+    }
+
+    .textarea {
+      min-height: 82px;
+      resize: vertical;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.18s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #052e16;
+    }
+
+    .btn-info {
+      background: var(--info);
+      color: #082f49;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-ghost {
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat-box {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .stat-val {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--accent);
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .user-list {
+      display: grid;
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .user-item {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .user-badge-online {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+    }
+
+    .preview-img {
+      width: 84px;
+      height: 84px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #0b1120;
+    }
+
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .color-picker {
+      width: 56px;
+      height: 42px;
+      padding: 2px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-2);
+      cursor: pointer;
+    }
+
+    /* صفحة طويلة شبيهة بالواتساب لاستقبال المراسلات بين المرسلين */
+    .whatsapp-long-box {
+      background: #0b141a;
+      border: 1px solid rgba(134, 150, 160, 0.22);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .wa-header {
+      background: #202c33;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .wa-messages-long {
+      min-height: 360px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+      background-size: 18px 18px;
+    }
+
+    .wa-bubble {
+      max-width: 82%;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      position: relative;
+      word-break: break-word;
+    }
+
+    .wa-bubble.admin-msg {
+      align-self: flex-start;
+      background: #005c4b;
+      color: #e9edef;
+      border-top-right-radius: 2px;
+    }
+
+    .wa-bubble.user-msg {
+      align-self: flex-end;
+      background: #202c33;
+      color: #e9edef;
+      border-top-left-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .wa-sender {
+      font-size: 11px;
+      font-weight: 800;
+      color: #53bdeb;
+      margin-bottom: 3px;
+    }
+
+    .wa-meta {
+      font-size: 10px;
+      opacity: 0.72;
+      margin-top: 4px;
+      text-align: left;
+    }
+
+    .wa-compose {
+      background: #202c33;
+      padding: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .link-list, .bg-grid {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .bg-grid {
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    }
+
+    .bg-item {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .bg-item img {
+      width: 100%;
+      height: 82px;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .toast-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      z-index: 999;
+      opacity: 0;
+      transition: 0.28s;
+      box-shadow: 0 12px 24px rgba(0,0,0,0.4);
+    }
+
+    .toast-bar.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    pre.code-box {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 11px;
+      color: #cbd5e1;
+      overflow-x: auto;
+      direction: ltr;
+      text-align: left;
+      max-height: 220px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-box">
+      <img id="top-dev-avatar" class="brand-avatar" src="https://i.ibb.co/q3z26DWm/image.png" alt="المطور" />
+      <div>
+        <h1 class="brand-title">صفحة الإدارة والتحكم — كروت الواي فاي</h1>
+        <div class="brand-sub">المهندس والمطور أبي المقداد الخوخي • واتساب: 967771620853</div>
+      </div>
+    </div>
+    <div id="mqtt-status" class="mqtt-badge">
+      <span class="dot"></span>
+      <span>جاري الاتصال بـ broker.emqx.io...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="nav-pills" aria-label="أقسام الإدارة">
+      <a href="#sec-info" class="pill-btn active"><i class="fa-solid fa-circle-info"></i> معلومات التطبيق</a>
+      <a href="#sec-users" class="pill-btn"><i class="fa-solid fa-users"></i> المستخدمون</a>
+      <a href="#sec-notify" class="pill-btn"><i class="fa-solid fa-bell"></i> إرسال إشعار</a>
+      <a href="#sec-update" class="pill-btn"><i class="fa-solid fa-cloud-arrow-up"></i> تحديث التطبيق</a>
+      <a href="#sec-color" class="pill-btn"><i class="fa-solid fa-palette"></i> لون الصفحة</a>
+      <a href="#sec-support" class="pill-btn"><i class="fa-brands fa-whatsapp"></i> الدعم الفني</a>
+      <a href="#sec-dev" class="pill-btn"><i class="fa-solid fa-code"></i> المطور والروابط</a>
+      <a href="#sec-bg" class="pill-btn"><i class="fa-solid fa-images"></i> خلفيات الكروت</a>
+      <a href="#sec-sync" class="pill-btn"><i class="fa-solid fa-tower-broadcast"></i> الربط المباشر</a>
+    </nav>
+
+    <!-- 1. قسم معلومات التطبيق -->
+    <section id="sec-info" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title"><i class="fa-solid fa-circle-info"></i> قسم معلومات التطبيق</h2>
+        <button class="btn btn-primary" onclick="publishAppInfo()"><i class="fa-solid fa-paper-plane"></i> مزامنة المعلومات</button>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-label">اسم التطبيق</div>
+          <div class="stat-val" id="info-app-name-view">استوديو كروت الواي فاي</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">النسخة الحالية</div>
+          <div class="stat-val" id="info-app-ver-view">v2.0 iOS</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">وسيط MQTT المجاني</div>
+          <div class="stat-val">broker.emqx.io</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">قناة البث المشتركة</div>
+          <div class="stat-val" id="room-code-view">wifi-cards-studio-v1</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>اسم التطبيق</label>
+          <input id="info-app-name" class="input" type="text" value="استوديو كروت الواي فاي" />
+        </div>
+        <div class="field">
+          <label>رمز الغرفة / القناة المشتركة (MQTT Prefix)</label>
+          <input id="info-room-id" class="input" type="text" value="wifi-cards-studio-v1" onchange="updateRoomId()" />
+        </div>
+        <div class="field">
+          <label>اسم المطور</label>
+          <input id="info-dev-name" class="input" type="text" value="المهندس والمطور أبي المقداد الخوخي" />
+        </div>
+        <div class="field">
+          <label>رقم التواصل / واتساب</label>
+          <input id="info-wa" class="input" type="text" value="967771620853" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. قسم إظهار المستخدمين الذين يستخدمون التطبيق -->
+    <section id="sec-users" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title"><i class="fa-solid fa-users"></i> قسم إظهار المستخدمين الذين يستخدمون التطبيق</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-ghost" onclick="requestUsersPing()"><i class="fa-solid fa-rotate"></i> طلب تحديث المتصلين</button>
+          <button class="btn btn-ghost" onclick="addDemoUser()"><i class="fa-solid fa-user-plus"></i> إضافة مستخدم تجريبي</button>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-label">المستخدمون النشطون الآن</div>
+          <div class="stat-val" id="active-users-count">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">إجمالي الجلسات المسجلة</div>
+          <div class="stat-val" id="total-sessions-count">0</div>
+        </div>
+      </div>
+      <div id="users-list" class="user-list">
+        <div class="user-item">
+          <span style="color:var(--text-muted);font-size:13px;">بانتظار اتصال مستخدمي تطبيق الكروت عبر MQTT...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. قسم حقل إرسال رسالة إشعار -->
+    <section id="sec-notify" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title"><i class="fa-solid fa-bell"></i> قسم حقل إرسال رسالة إشعار</h2>
+        <button class="btn btn-primary" onclick="sendNotification()"><i class="fa-solid fa-paper-plane"></i> إرسال الإشعار</button>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>عنوان الإشعار</label>
+          <input id="notif-title" class="input" type="text" placeholder="مثال: تنبيه هام من الإدارة" />
+        </div>
+        <div class="field">
+          <label>نوع الإشعار</label>
+          <select id="notif-type" class="select">
+            <option value="info">معلومة (أزرق)</option>
+            <option value="success">نجاح / ترحيب (أخضر)</option>
+            <option value="warning">تنبيه (برتقالي)</option>
+            <option value="alert">عاجل (أحمر)</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>نص رسالة الإشعار</label>
+        <textarea id="notif-body" class="textarea" placeholder="اكتب نص الرسالة التي ستظهر فوراً في صفحة الكروت..."></textarea>
+      </div>
+    </section>
+
+    <!-- 4. قسم حقل تحديث التطبيق من الإدارة -->
+    <section id="sec-update" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title"><i class="fa-solid fa-cloud-arrow-up"></i> قسم حقل تحديث التطبيق من الإدارة</h2>
+        <button class="btn btn-success" onclick="publishAppUpdate()"><i class="fa-solid fa-upload"></i> إرسال التحديث لتطبيق الكروت</button>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>رسالة التحديث</label>
+          <input id="upd-msg" class="input" type="text" placeholder="مثال: يتوفر إصدار جديد بمميزات إضافية" />
+        </div>
+        <div class="field">
+          <label>رقم الإصدار الجديد</label>
+          <input id="upd-version" class="input" type="text" placeholder="مثال: v2.5.0" />
+        </div>
+      </div>
+      <div class="field">
+        <label>وصف التطبيق / تفاصيل التحديث</label>
+        <textarea id="upd-desc" class="textarea" placeholder="اكتب وصف التطبيق أو أبرز التحسينات في هذا التحديث..."></textarea>
+      </div>
+      <div class="field">
+        <label>رابط التطبيق / رابط تحميل التحديث</label>
+        <input id="upd-url" class="input" type="url" placeholder="https://example.com/app-update.apk" />
+      </div>
+      <div class="upload-row">
+        <img id="upd-img-preview" class="preview-img" src="https://i.ibb.co/q3z26DWm/image.png" alt="صورة التحديث" />
+        <div>
+          <label for="upd-img-file" class="btn btn-ghost"><i class="fa-solid fa-camera"></i> زر رفع صور من الهاتف</label>
+          <input id="upd-img-file" type="file" accept="image/*" style="display:none;" onchange="handleUpdateImage(event)" />
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">يمكنك اختيار صورة من هاتفك لإرفاقها مع نافذة التحديث.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. قسم حقل تغيير لون صفحة -->
+    <section id="sec-color" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title"><i class="fa-solid fa-palette"></i> قسم حقل تغيير لون صفحة</h2>
+        <button class="btn btn-primary" onclick="publishPageColor()"><i class="fa-solid fa-wand-magic-sparkles"></i> تطبيق اللون على الصفحة</button>
+      </div>
+      <div class="color-row" style="margin-bottom:12px;">
+        <div class="field" style="margin:0;">
+          <label>لون الصفحة الأساسي</label>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input id="page-color-picker" class="color-picker" type="color" value="#f59e0b" oninput="syncColorHex(this.value)" />
+            <input id="page-color-hex" class="input" style="width:130px;" type="text" value="#f59e0b" oninput="syncColorPicker(this.value)" />
+          </div>
+        </div>
+        <div class="field" style="margin:0;">
+          <label>لون الخلفية العام</label>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input id="page-bg-picker" class="color-picker" type="color" value="#0f172a" oninput="applyAdminBgPreview(this.value)" />
+            <input id="page-bg-hex" class="input" style="width:130px;" type="text" value="#0f172a" oninput="applyAdminBgPreview(this.value)" />
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="setQuickColor('#007AFF', '#F2F2F7')">أزرق iOS</button>
+        <button class="btn btn-ghost" onclick="setQuickColor('#f59e0b', '#0f172a')">ذهبي وكحلي</button>
+        <button class="btn btn-ghost" onclick="setQuickColor('#16a34a', '#f0fdf4')">أخضر شبكات</button>
+        <button class="btn btn-ghost" onclick="setQuickColor('#dc2626', '#18181b')">أحمر ناري</button>
+      </div>
+    </section>
+
+    <!-- 6. قسم مراسلة فريق الدعم الفني (صفحة طويلة شبيهة بالواتساب واستقبال بين مرسلين) -->
+    <section id="sec-support" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title"><i class="fa-brands fa-whatsapp"></i> قسم مراسلة فريق الدعم الفني (صفحة طويلة)</h2>
+        <button class="btn btn-danger" onclick="clearSupportChat()"><i class="fa-solid fa-trash"></i> مسح السجل</button>
+      </div>
+      <div class="whatsapp-long-box">
+        <div class="wa-header">
+          <div>
+            <div style="font-weight:800;font-size:14px;">فريق الدعم الفني — استقبال مباشر بين المرسلين</div>
+            <div style="font-size:11px;color:#8696a0;">الرسائل تتزامن لحظياً عبر MQTT بين الإدارة وتطبيق الكروت</div>
+          </div>
+          <span class="user-badge-online">مباشر</span>
+        </div>
+        <div id="wa-long-feed" class="wa-messages-long"></div>
+        <div class="wa-compose">
+          <input id="wa-sender-name" class="input" style="max-width:155px;" type="text" value="الدعم الفني" placeholder="اسم المرسل" />
+          <input id="wa-msg-input" class="input" type="text" placeholder="اكتب رسالة شبيهة بالواتساب..." onkeydown="if(event.key==='Enter') sendSupportMessage()" />
+          <button class="btn btn-success" onclick="sendSupportMessage()"><i class="fa-solid fa-paper-plane"></i> إرسال</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. إضافة زر إضافة روابط إلى قسم المطور مع اسم قناة ورابط + زر رفع صور من معرض الهاتف لأيقونة المطور -->
+    <section id="sec-dev" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title"><i class="fa-solid fa-code"></i> قسم المطور والروابط والأيقونة</h2>
+        <button class="btn btn-primary" onclick="publishDevData()"><i class="fa-solid fa-share-nodes"></i> إرسال لتطبيق الكروت</button>
+      </div>
+
+      <div class="upload-row">
+        <img id="dev-icon-preview" class="preview-img" src="https://i.ibb.co/q3z26DWm/image.png" alt="أيقونة المطور" />
+        <div>
+          <label for="dev-icon-file" class="btn btn-info"><i class="fa-solid fa-image"></i> زر رفع صور من معرض الهاتف لأيقونة المطور</label>
+          <input id="dev-icon-file" type="file" accept="image/*" style="display:none;" onchange="handleDevIconUpload(event)" />
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">يتم تحديث أيقونة المطور فوراً في الإدارة وتطبيق الكروت.</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>اسم القناة / الرابط</label>
+          <input id="dev-channel-name" class="input" type="text" placeholder="مثال: قناة المطور W_78_22" />
+        </div>
+        <div class="field">
+          <label>رابط القناة / الحساب</label>
+          <input id="dev-channel-url" class="input" type="url" placeholder="https://t.me/W_78_22" />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="addDevLink()"><i class="fa-solid fa-plus"></i> إضافة رابط إلى قسم المطور</button>
+        <button class="btn btn-ghost" onclick="loadDefaultDevLinks()"><i class="fa-solid fa-bookmark"></i> تحميل قنوات المطور الافتراضية</button>
+      </div>
+
+      <div id="dev-links-list" class="link-list"></div>
+    </section>
+
+    <!-- 8. إضافة زر خلفيات الكروت في الإدارة -->
+    <section id="sec-bg" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title"><i class="fa-solid fa-images"></i> قسم خلفيات الكروت في الإدارة</h2>
+        <button class="btn btn-primary" onclick="publishCardBackgrounds()"><i class="fa-solid fa-check-double"></i> إرسال الخلفيات لتطبيق الكروت</button>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>اسم خلفية الكرت</label>
+          <input id="bg-title-input" class="input" type="text" placeholder="مثال: خلفية شبكات حديثة" />
+        </div>
+        <div class="field">
+          <label>رابط خلفية الكرت (اختياري)</label>
+          <input id="bg-url-input" class="input" type="url" placeholder="https://..." />
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <label for="bg-gallery-file" class="btn btn-ghost"><i class="fa-solid fa-photo-film"></i> رفع خلفية كرت من الهاتف</label>
+        <input id="bg-gallery-file" type="file" accept="image/*" style="display:none;" onchange="handleCardBgUpload(event)" />
+        <button class="btn btn-success" onclick="addCardBgFromInput()"><i class="fa-solid fa-plus"></i> زر خلفيات الكروت (إضافة خلفية)</button>
+      </div>
+      <div id="card-bg-grid" class="bg-grid"></div>
+    </section>
+
+    <!-- 9. الربط التلقائي عبر MQTT -->
+    <section id="sec-sync" class="section-card">
+      <div class="section-head">
+        <h2 class="section-title"><i class="fa-solid fa-tower-broadcast"></i> الربط التلقائي عبر MQTT (broker.emqx.io)</h2>
+        <button class="btn btn-ghost" onclick="copyReceiverSnippet()"><i class="fa-solid fa-copy"></i> نسخ كود الاستقبال</button>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:0;">
+        تتصل الصفحة تلقائياً بالوسيط المجاني <code>wss://broker.emqx.io:8084/mqtt</code> عبر WebSocket دون أي تسجيل أو مفتاح. يمكنك لصق كود الاستقبال أدناه في أي واجهة عميل لاستقبال الأوامر والرسائل والخلفيات والألوان والتحديثات لحظياً:
+      </p>
+      <pre id="receiver-snippet" class="code-box">&lt;script src="https://unpkg.com/mqtt/dist/mqtt.min.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const ROOM = "wifi-cards-studio-v1";
+  const client = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+    clientId: "cards_client_" + Math.random().toString(16).slice(2, 8),
+    clean: true
+  });
+  const userId = localStorage.getItem("mqtt_user_id") || ("مستخدم-" + Math.floor(1000 + Math.random() * 9000));
+  localStorage.setItem("mqtt_user_id", userId);
+
+  client.on("connect", () => {
+    client.subscribe([
+      `${ROOM}/cmd/#`,
+      `${ROOM}/chat/support`,
+      `${ROOM}/presence/request`
+    ]);
+    const sendPresence = () => client.publish(`${ROOM}/presence/join`, JSON.stringify({
+      userId, device: navigator.platform || "Web", time: new Date().toLocaleTimeString("ar-EG")
+    }));
+    sendPresence();
+    setInterval(sendPresence, 20000);
+  });
+
+  client.on("message", (topic, payload) => {
+    const data = JSON.parse(payload.toString());
+    console.log("MQTT Event:", topic, data);
+  });
+&lt;/script&gt;</pre>
+    </section>
+  </main>
+
+  <div id="toast" class="toast-bar"></div>
+
+  <script>
+    const STORAGE_KEY = "wifi_cards_admin_state_v1";
+    const state = {
+      roomId: "wifi-cards-studio-v1",
+      appName: "استوديو كروت الواي فاي",
+      appVersion: "v2.0 iOS",
+      devName: "المهندس والمطور أبي المقداد الخوخي",
+      waPhone: "967771620853",
+      devIcon: "https://i.ibb.co/q3z26DWm/image.png",
+      updateImage: "https://i.ibb.co/q3z26DWm/image.png",
+      primaryColor: "#f59e0b",
+      bgColor: "#0f172a",
+      users: [],
+      totalSessions: 0,
+      supportMessages: [
+        { sender: "النظام", role: "system", text: "مرحباً بك في صفحة الدعم الفني المباشرة عبر MQTT.", time: nowTime() }
+      ],
+      devLinks: [
+        { name: "قناة المطور W_78_22", url: "https://t.me/W_78_22" },
+        { name: "قناة W_78_23", url: "https://t.me/W_78_23" },
+        { name: "مجموعة ZCQ2_g", url: "https://t.me/ZCQ2_g" },
+        { name: "قناة ABO_SB", url: "https://t.me/ABO_SB" },
+        { name: "واتساب المطور", url: "https://wa.me/967771620853" }
+      ],
+      cardBackgrounds: [
+        { title: "خلفية كرت افتراضية 1", url: "https://images.unsplash.com/photo-1557683316-973673baf926?w=600&q=70" },
+        { title: "خلفية كرت حديثة 2", url: "https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=600&q=70" }
+      ]
+    };
+
+    function nowTime() {
+      return new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        Object.assign(state, parsed);
+      } catch (e) {}
+    }
+
+    // اتصال MQTT عبر WebSocket إلى broker.emqx.io
+    let mqttClient = null;
+    function connectMqtt() {
+      const badge = document.getElementById("mqtt-status");
+      if (mqttClient) {
+        try { mqttClient.end(true); } catch (e) {}
+      }
+      badge.className = "mqtt-badge";
+      badge.innerHTML = `<span class="dot"></span><span>جاري الاتصال بـ broker.emqx.io...</span>`;
+
+      const clientId = "admin_panel_" + Math.random().toString(16).slice(2, 9);
+      mqttClient = mqtt.connect("wss://broker.emqx.io:8084/mqtt", {
+        clientId,
+        clean: true,
+        reconnectPeriod: 3000
+      });
+
+      mqttClient.on("connect", () => {
+        badge.className = "mqtt-badge connected";
+        badge.innerHTML = `<span class="dot"></span><span>متصل: broker.emqx.io</span>`;
+        mqttClient.subscribe([
+          `${state.roomId}/presence/#`,
+          `${state.roomId}/chat/support`
+        ]);
+        requestUsersPing();
+        showToast("تم الاتصال تلقائياً بوسيط MQTT (broker.emqx.io)");
+      });
+
+      mqttClient.on("reconnect", () => {
+        badge.className = "mqtt-badge";
+        badge.innerHTML = `<span class="dot"></span><span>إعادة الاتصال بـ MQTT...</span>`;
+      });
+
+      mqttClient.on("error", () => {
+        badge.className = "mqtt-badge";
+        badge.innerHTML = `<span class="dot"></span><span>تعذر الاتصال مؤقتاً</span>`;
+      });
+
+      mqttClient.on("message", (topic, message) => {
+        try {
+          const data = JSON.parse(message.toString());
+          if (topic.endsWith("/presence/join") || topic.endsWith("/presence/ping")) {
+            upsertUser(data);
+          } else if (topic.endsWith("/presence/leave")) {
+            removeUser(data.userId);
+          } else if (topic.endsWith("/chat/support")) {
+            if (data.origin !== clientId) {
+              state.supportMessages.push({
+                sender: data.sender || "مستخدم التطبيق",
+                role: data.role === "admin" ? "admin" : "user",
+                text: data.text || "",
+                time: data.time || nowTime()
+              });
+              saveLocal();
+              renderSupportChat();
+              showToast(`رسالة جديدة من ${data.sender || "مرسل"}`);
+            }
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      });
+    }
+
+    function pub(subTopic, payloadObj, retain = false) {
+      saveLocal();
+      if (!mqttClient || !mqttClient.connected) {
+        showToast("تم الحفظ محلياً (جاري محاولة الاتصال بـ MQTT...)");
+        return false;
+      }
+      mqttClient.publish(`${state.roomId}/${subTopic}`, JSON.stringify(payloadObj), { qos: 0, retain });
+      return true;
+    }
+
+    function updateRoomId() {
+      const val = document.getElementById("info-room-id").value.trim() || "wifi-cards-studio-v1";
+      state.roomId = val;
+      document.getElementById("room-code-view").textContent = val;
+      document.getElementById("receiver-snippet").textContent = document
+        .getElementById("receiver-snippet")
+        .textContent.replace(/const ROOM = ".*?";/, `const ROOM = "${val}";`);
+      saveLocal();
+      connectMqtt();
+    }
+
+    // 1. معلومات التطبيق
+    function publishAppInfo() {
+      state.appName = document.getElementById("info-app-name").value.trim() || "استوديو كروت الواي فاي";
+      state.devName = document.getElementById("info-dev-name").value.trim();
+      state.waPhone = document.getElementById("info-wa").value.trim();
+      document.getElementById("info-app-name-view").textContent = state.appName;
+      pub("cmd/app_info", {
+        appName: state.appName,
+        appVersion: state.appVersion,
+        devName: state.devName,
+        waPhone: state.waPhone,
+        sentAt: new Date().toISOString()
+      }, true);
+      showToast("تم إرسال معلومات التطبيق عبر MQTT");
+    }
+
+    // 2. المستخدمون
+    function upsertUser(u) {
+      if (!u || !u.userId) return;
+      const idx = state.users.findIndex(item => item.userId === u.userId);
+      const record = {
+        userId: u.userId,
+        device: u.device || "جهاز مستخدم",
+        lastSeen: u.time || nowTime()
+      };
+      if (idx === -1) {
+        state.users.push(record);
+        state.totalSessions += 1;
+      } else {
+        state.users[idx] = record;
+      }
+      saveLocal();
+      renderUsers();
+    }
+
+    function removeUser(userId) {
+      state.users = state.users.filter(u => u.userId !== userId);
+      saveLocal();
+      renderUsers();
+    }
+
+    function requestUsersPing() {
+      pub("presence/request", { from: "admin", time: nowTime() });
+      showToast("تم إرسال طلب فحص المستخدمين المتصلين");
+    }
+
+    function addDemoUser() {
+      const id = "مستخدم-" + Math.floor(100 + Math.random() * 900);
+      upsertUser({ userId: id, device: "Android / iOS Web", time: nowTime() });
+      showToast("تمت إضافة مستخدم متصل للعرض");
+    }
+
+    function renderUsers() {
+      document.getElementById("active-users-count").textContent = state.users.length;
+      document.getElementById("total-sessions-count").textContent = state.totalSessions;
+      const box = document.getElementById("users-list");
+      if (!state.users.length) {
+        box.innerHTML = `<div class="user-item"><span style="color:var(--text-muted);font-size:13px;">لا يوجد مستخدمون متصلون حالياً.</span></div>`;
+        return;
+      }
+      box.innerHTML = state.users.map(u => `
+        <div class="user-item">
+          <div>
+            <strong>${escapeHtml(u.userId)}</strong>
+            <div style="font-size:11px;color:var(--text-muted);">الجهاز: ${escapeHtml(u.device)} • آخر ظهور: ${escapeHtml(u.lastSeen)}</div>
+          </div>
+          <span class="user-badge-online">متصل</span>
+        </div>
+      `).join("");
+    }
+
+    // 3. إرسال إشعار
+    function sendNotification() {
+      const title = document.getElementById("notif-title").value.trim() || "إشعار إداري";
+      const body = document.getElementById("notif-body").value.trim();
+      const type = document.getElementById("notif-type").value;
+      if (!body) {
+        showToast("يرجى كتابة نص الإشعار أولاً");
+        return;
+      }
+      pub("cmd/notification", { title, body, type, time: nowTime() });
+      showToast("تم إرسال الإشعار إلى تطبيق الكروت");
+    }
+
+    // 4. تحديث التطبيق من الإدارة
+    function handleUpdateImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.updateImage = reader.result;
+        document.getElementById("upd-img-preview").src = reader.result;
+        saveLocal();
+        showToast("تم رفع صورة التحديث من الهاتف");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function publishAppUpdate() {
+      const msg = document.getElementById("upd-msg").value.trim();
+      const version = document.getElementById("upd-version").value.trim() || state.appVersion;
+      const desc = document.getElementById("upd-desc").value.trim();
+      const url = document.getElementById("upd-url").value.trim();
+      state.appVersion = version;
+      document.getElementById("info-app-ver-view").textContent = version;
+      pub("cmd/update", {
+        message: msg,
+        version,
+        description: desc,
+        url,
+        image: state.updateImage,
+        time: nowTime()
+      }, true);
+      showToast("تم إرسال بيانات التحديث إلى تطبيق الكروت");
+    }
+
+    // 5. تغيير لون الصفحة
+    function syncColorHex(val) {
+      state.primaryColor = val;
+      document.getElementById("page-color-hex").value = val;
+      document.documentElement.style.setProperty("--accent", val);
+    }
+
+    function syncColorPicker(val) {
+      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        state.primaryColor = val;
+        document.getElementById("page-color-picker").value = val;
+        document.documentElement.style.setProperty("--accent", val);
+      }
+    }
+
+    function applyAdminBgPreview(val) {
+      if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+        state.bgColor = val;
+        document.getElementById("page-bg-picker").value = val;
+        document.getElementById("page-bg-hex").value = val;
+        document.body.style.backgroundColor = val;
+      }
+    }
+
+    function setQuickColor(pri, bg) {
+      document.getElementById("page-color-picker").value = pri;
+      document.getElementById("page-color-hex").value = pri;
+      document.getElementById("page-bg-picker").value = bg;
+      document.getElementById("page-bg-hex").value = bg;
+      syncColorHex(pri);
+      applyAdminBgPreview(bg);
+      publishPageColor();
+    }
+
+    function publishPageColor() {
+      pub("cmd/theme", {
+        primaryColor: state.primaryColor,
+        bgColor: state.bgColor,
+        time: nowTime()
+      }, true);
+      showToast("تم إرسال ألوان الصفحة إلى تطبيق الكروت");
+    }
+
+    // 6. الدعم الفني (صفحة طويلة شبيهة بالواتساب واستقبال بين مرسلين)
+    function sendSupportMessage() {
+      const sender = document.getElementById("wa-sender-name").value.trim() || "الدعم الفني";
+      const input = document.getElementById("wa-msg-input");
+      const text = input.value.trim();
+      if (!text) return;
+      const t = nowTime();
+      const msgObj = {
+        sender,
+        role: "admin",
+        text,
+        time: t,
+        origin: mqttClient ? mqttClient.options.clientId : "local"
+      };
+      state.supportMessages.push(msgObj);
+      input.value = "";
+      pub("chat/support", msgObj);
+      renderSupportChat();
+    }
+
+    function clearSupportChat() {
+      state.supportMessages = [
+        { sender: "النظام", role: "system", text: "تم مسح سجل الرسائل في هذه الجلسة.", time: nowTime() }
+      ];
+      saveLocal();
+      renderSupportChat();
+      showToast("تم مسح سجل المراسلات");
+    }
+
+    function renderSupportChat() {
+      const feed = document.getElementById("wa-long-feed");
+      feed.innerHTML = state.supportMessages.map(m => {
+        const cls = m.role === "user" ? "user-msg" : "admin-msg";
+        return `
+          <div class="wa-bubble ${cls}">
+            <div class="wa-sender">${escapeHtml(m.sender)}</div>
+            <div>${escapeHtml(m.text)}</div>
+            <div class="wa-meta">${escapeHtml(m.time)}</div>
+          </div>
+        `;
+      }).join("");
+      feed.scrollTop = feed.scrollHeight;
+    }
+
+    // 7. قسم المطور والروابط وأيقونة المعرض
+    function handleDevIconUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.devIcon = reader.result;
+        document.getElementById("dev-icon-preview").src = reader.result;
+        document.getElementById("top-dev-avatar").src = reader.result;
+        saveLocal();
+        publishDevData();
+        showToast("تم تحديث أيقونة المطور من معرض الهاتف");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addDevLink() {
+      const name = document.getElementById("dev-channel-name").value.trim();
+      const url = document.getElementById("dev-channel-url").value.trim();
+      if (!name || !url) {
+        showToast("يرجى إدخال اسم القناة والرابط");
+        return;
+      }
+      state.devLinks.push({ name, url });
+      document.getElementById("dev-channel-name").value = "";
+      document.getElementById("dev-channel-url").value = "";
+      saveLocal();
+      renderDevLinks();
+      showToast("تمت إضافة القناة إلى قسم المطور");
+    }
+
+    function loadDefaultDevLinks() {
+      state.devLinks = [
+        { name: "قناة W_78_22", url: "https://t.me/W_78_22" },
+        { name: "قناة W_78_23", url: "https://t.me/W_78_23" },
+        { name: "قناة ZCQ2_g", url: "https://t.me/ZCQ2_g" },
+        { name: "قناة ABO_SB", url: "https://t.me/ABO_SB" },
+        { name: "واتساب المطور", url: "https://wa.me/967771620853" }
+      ];
+      saveLocal();
+      renderDevLinks();
+      showToast("تم تحميل قنوات المطور");
+    }
+
+    function deleteDevLink(index) {
+      state.devLinks.splice(index, 1);
+      saveLocal();
+      renderDevLinks();
+    }
+
+    function renderDevLinks() {
+      const box = document.getElementById("dev-links-list");
+      if (!state.devLinks.length) {
+        box.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">لا توجد روابط مضافة حالياً.</div>`;
+        return;
+      }
+      box.innerHTML = state.devLinks.map((item, idx) => `
+        <div class="user-item">
+          <div>
+            <strong>${escapeHtml(item.name)}</strong>
+            <div style="font-size:11px;color:var(--info);word-break:break-all;">${escapeHtml(item.url)}</div>
+          </div>
+          <button class="btn btn-danger" onclick="deleteDevLink(${idx})"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      `).join("");
+    }
+
+    function publishDevData() {
+      pub("cmd/developer", {
+        devName: state.devName,
+        waPhone: state.waPhone,
+        icon: state.devIcon,
+        links: state.devLinks,
+        time: nowTime()
+      }, true);
+      showToast("تم إرسال بيانات المطور والروابط والأيقونة");
+    }
+
+    // 8. خلفيات الكروت في الإدارة
+    function addCardBgFromInput() {
+      const title = document.getElementById("bg-title-input").value.trim() || "خلفية كرت جديدة";
+      const url = document.getElementById("bg-url-input").value.trim();
+      if (!url) {
+        showToast("أدخل رابط خلفية أو ارفع صورة من الهاتف");
+        return;
+      }
+      state.cardBackgrounds.push({ title, url });
+      document.getElementById("bg-title-input").value = "";
+      document.getElementById("bg-url-input").value = "";
+      saveLocal();
+      renderCardBackgrounds();
+      showToast("تمت إضافة خلفية الكرت");
+    }
+
+    function handleCardBgUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const title = document.getElementById("bg-title-input").value.trim() || file.name;
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.cardBackgrounds.push({ title, url: reader.result });
+        document.getElementById("bg-title-input").value = "";
+        saveLocal();
+        renderCardBackgrounds();
+        showToast("تم رفع خلفية الكرت من الهاتف");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function deleteCardBg(idx) {
+      state.cardBackgrounds.splice(idx, 1);
+      saveLocal();
+      renderCardBackgrounds();
+    }
+
+    function renderCardBackgrounds() {
+      const grid = document.getElementById("card-bg-grid");
+      if (!state.cardBackgrounds.length) {
+        grid.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">لا توجد خلفيات كروت مضافة.</div>`;
+        return;
+      }
+      grid.innerHTML = state.cardBackgrounds.map((bg, i) => `
+        <div class="bg-item">
+          <img src="${bg.url}" alt="${escapeHtml(bg.title)}" />
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(bg.title)}</div>
+          <button class="btn btn-danger" style="width:100%;padding:6px 10px;font-size:11px;" onclick="deleteCardBg(${i})">حذف</button>
+        </div>
+      `).join("");
+    }
+
+    function publishCardBackgrounds() {
+      pub("cmd/card_backgrounds", {
+        backgrounds: state.cardBackgrounds,
+        time: nowTime()
+      }, true);
+      showToast("تم إرسال خلفيات الكروت إلى تطبيق الكروت");
+    }
+
+    function copyReceiverSnippet() {
+      const txt = document.getElementById("receiver-snippet").textContent;
+      navigator.clipboard?.writeText(txt);
+      showToast("تم نسخ كود الاستقبال التلقائي عبر MQTT");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // تهيئة الصفحة
+    loadLocal();
+    document.getElementById("info-app-name").value = state.appName;
+    document.getElementById("info-room-id").value = state.roomId;
+    document.getElementById("info-dev-name").value = state.devName;
+    document.getElementById("info-wa").value = state.waPhone;
+    document.getElementById("info-app-name-view").textContent = state.appName;
+    document.getElementById("info-app-ver-view").textContent = state.appVersion;
+    document.getElementById("room-code-view").textContent = state.roomId;
+    document.getElementById("dev-icon-preview").src = state.devIcon;
+    document.getElementById("top-dev-avatar").src = state.devIcon;
+    document.getElementById("upd-img-preview").src = state.updateImage;
+    syncColorHex(state.primaryColor);
+    applyAdminBgPreview(state.bgColor);
+    renderUsers();
+    renderSupportChat();
+    renderDevLinks();
+    renderCardBackgrounds();
+    connectMqtt();
+  </script>
+</body>
+</html>

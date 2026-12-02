@@ -1,0 +1,24 @@
+/* استوديو كروت الواي فاي - تنسيقات iOS المتجاوبة */
+/* تطوير: المهندس والمطور أبي المقداد الخوخي */
+:root {
+    --ios-bg: #F2F2F7;
+    --ios-blue: #007AFF;
+    --ios-green: #34C759;
+}
+body {
+    font-family: 'Cairo', 'Tajawal', sans-serif;
+    background-color: var(--ios-bg);
+    margin: 0;
+    padding-bottom: 85px;
+}
+.voucher-stage {
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    aspect-ratio: 3.3 / 1;
+    border-radius: 14px;
+    overflow: hidden;
+    position: relative;
+    background: #fff;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
